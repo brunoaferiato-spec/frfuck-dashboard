@@ -1,7 +1,7 @@
 import {
   regrasJoinville,
   regraAlinhadorJoinville,
-  regraAlinhadorFelipeJoinville,
+  regraAlinhadorMarcioJoinville,
   regrasConsultorJoinville,
   regrasRecepcaoJoinville,
 } from "./joinville";
@@ -262,13 +262,13 @@ export function getRegraAlinhadorIndividual(args: {
   const lojaId = Number(args.lojaId);
   const nome = normalizarNome(args.funcionarioNome || "").replace(/\s+/g, " ");
 
-  // Joinville - Felipe Correa Ortiz: meta própria a partir da folha de 11/2026.
+  // Joinville - Marcio Alexandre Jacinto Junior: meta própria a partir da folha de 11/2026.
   if (
     lojaId === 1 &&
-    nome.includes("FELIPE CORREA ORTIZ") &&
+    nome.includes("MARCIO ALEXANDRE JACINTO JUNIOR") &&
     (!competenciaFolha || competenciaFolha.ano * 100 + competenciaFolha.mes >= 202611)
   ) {
-    return regraAlinhadorFelipeJoinville;
+    return regraAlinhadorMarcioJoinville;
   }
 
   return null;

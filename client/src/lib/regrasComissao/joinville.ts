@@ -46,11 +46,11 @@ export const regraAlinhadorJoinville: RegraAlinhador = {
   ],
 };
 
-// Felipe Correa Ortiz: meta própria a partir da folha de 11/2026.
+// Marcio Alexandre Jacinto Junior: meta própria a partir da folha de 11/2026.
 // A faixa atingida vale sobre a liquidez do mês inteira.
-export const regraAlinhadorFelipeJoinville: RegraAlinhador = {
+export const regraAlinhadorMarcioJoinville: RegraAlinhador = {
   periodicidade: "mensal",
-  funcionarioEspecifico: "Felipe Correa Ortiz",
+  funcionarioEspecifico: "Marcio Alexandre Jacinto Junior",
   faixas: [
     { minimo: 0, percentual: 6 },
     { minimo: 90000, percentual: 7 },

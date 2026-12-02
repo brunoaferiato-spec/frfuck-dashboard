@@ -963,7 +963,7 @@ function calcularPercentual(
 
   // Alinhador: regra oficial por cidade/funcionário.
   // Em Blumenau, Milton recebe a regra especial; os demais usam a padrão.
-  // Meta individual (ex.: Felipe em Joinville) vale para alinhador e aux. alinhador.
+  // Meta individual (ex.: Marcio em Joinville) vale para alinhador e aux. alinhador.
   if (funcaoNormalizada === "alinhador" || funcaoNormalizada === "aux_alinhador") {
     const individual = calcularPercentualAlinhadorIndividual({
       lojaId: cidadeNormalizada,
