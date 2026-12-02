@@ -46,6 +46,19 @@ export const regraAlinhadorJoinville: RegraAlinhador = {
   ],
 };
 
+// Felipe Correa Ortiz: meta própria a partir da folha de 11/2026.
+// A faixa atingida vale sobre a liquidez do mês inteira.
+export const regraAlinhadorFelipeJoinville: RegraAlinhador = {
+  periodicidade: "mensal",
+  funcionarioEspecifico: "Felipe Correa Ortiz",
+  faixas: [
+    { minimo: 0, percentual: 6 },
+    { minimo: 90000, percentual: 7 },
+    { minimo: 100000, percentual: 8 },
+    { minimo: 120000, percentual: 10 },
+  ],
+};
+
 // =========================
 // CONSULTOR DE VENDAS
 // =========================

@@ -1,6 +1,7 @@
 import {
   regrasJoinville,
   regraAlinhadorJoinville,
+  regraAlinhadorFelipeJoinville,
   regrasConsultorJoinville,
   regrasRecepcaoJoinville,
 } from "./joinville";
@@ -253,12 +254,35 @@ export function getCompetenciaFolha() {
   return competenciaFolha;
 }
 
+// Metas individuais (valem também para Aux. Alinhador). Os demais seguem a regra de sempre.
+export function getRegraAlinhadorIndividual(args: {
+  lojaId: number | string;
+  funcionarioNome?: string;
+}): RegraAlinhador | null {
+  const lojaId = Number(args.lojaId);
+  const nome = normalizarNome(args.funcionarioNome || "").replace(/\s+/g, " ");
+
+  // Joinville - Felipe Correa Ortiz: meta própria a partir da folha de 11/2026.
+  if (
+    lojaId === 1 &&
+    nome.includes("FELIPE CORREA ORTIZ") &&
+    (!competenciaFolha || competenciaFolha.ano * 100 + competenciaFolha.mes >= 202611)
+  ) {
+    return regraAlinhadorFelipeJoinville;
+  }
+
+  return null;
+}
+
 export function getRegraAlinhador(args: {
   lojaId: number | string;
   funcionarioNome?: string;
 }): RegraAlinhador | null {
   const lojaId = Number(args.lojaId);
   const nome = normalizarNome(args.funcionarioNome || "");
+
+  const individual = getRegraAlinhadorIndividual(args);
+  if (individual) return individual;
 
   if (lojaId === 1) {
     return regraAlinhadorJoinville;
@@ -311,6 +335,15 @@ export function getRegraAlinhador(args: {
   }
 
   return null;
+}
+
+export function calcularPercentualAlinhadorIndividual(args: {
+  lojaId: number | string;
+  funcionarioNome?: string;
+  valor: number;
+}): number | null {
+  const regra = getRegraAlinhadorIndividual(args);
+  return regra ? calcularPercentualPorFaixas(regra, args.valor) : null;
 }
 
 export function calcularPercentualAlinhador(args: {

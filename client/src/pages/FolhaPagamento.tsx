@@ -12,6 +12,7 @@ import {
   calcularPremiacaoEspecialFuncionario,
   getRegraVendedorMecanico,
   getRegraAlinhador,
+  getRegraAlinhadorIndividual,
   getRegraGerente,
   definirCompetenciaFolha,
   getCompetenciaFolha,
@@ -10879,6 +10880,15 @@ function getMetaFuncaoTexto(
     if (regra) {
       return formatarFaixasMeta(regra.faixas);
     }
+  }
+
+  // Meta individual de alinhador (vale também para Aux. Alinhador).
+  if (funcao === "alinhador" || funcao === "aux_alinhador") {
+    const individual = getRegraAlinhadorIndividual({
+      lojaId: linha.loja_id,
+      funcionarioNome: linha.nome,
+    });
+    if (individual) return formatarFaixasMeta(individual.faixas);
   }
 
   // ALINHADOR

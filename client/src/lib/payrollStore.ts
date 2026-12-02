@@ -1,6 +1,7 @@
 import {
   calcularPercentualVendedorMecanico,
   calcularPercentualAlinhador,
+  calcularPercentualAlinhadorIndividual,
   calcularConsultorMeta1Semana,
   calcularConsultorMeta2Mensal,
   getRegrasConsultor,
@@ -962,6 +963,16 @@ function calcularPercentual(
 
   // Alinhador: regra oficial por cidade/funcionário.
   // Em Blumenau, Milton recebe a regra especial; os demais usam a padrão.
+  // Meta individual (ex.: Felipe em Joinville) vale para alinhador e aux. alinhador.
+  if (funcaoNormalizada === "alinhador" || funcaoNormalizada === "aux_alinhador") {
+    const individual = calcularPercentualAlinhadorIndividual({
+      lojaId: cidadeNormalizada,
+      funcionarioNome,
+      valor,
+    });
+    if (individual !== null) return individual;
+  }
+
   if (funcaoNormalizada === "alinhador") {
     const percentualAlinhador = calcularPercentualAlinhador({
       lojaId: cidadeNormalizada,
