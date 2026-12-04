@@ -230,6 +230,14 @@ export default function ComprasPecasCotacao({ itens, arquivoNome, onTrocarCidade
       setErro(bloqueioSalvar);
       return;
     }
+    if (!itens.length) {
+      setErro("Não há itens na lista. Importe o relatório da cidade antes de salvar o planejamento.");
+      return;
+    }
+    if (!itens.some((x) => Number(x.quantidadeCompra || 0) > 0)) {
+      setErro("Nenhum item está com quantidade de compra. Ajuste a Qtd interna de pelo menos um item antes de salvar.");
+      return;
+    }
 
     criarPlano.mutate({
       lojaId: Number(lojaSelecionada.id),

@@ -1555,10 +1555,10 @@ function calcularBoletoAjustado(args: {
 if (
   args.quadrante === "consultor_vendas_mensal"
 ) {
-  // ACI PROMOÇÕES (loja 5): a comissão dos carros é paga integralmente na folha.
-  // O boleto leva somente PREMIAÇÃO - VALE - ALUGUEL.
+  // ACI PROMOÇÕES (loja 5): consultor de vendas não tem boleto.
+  // Tudo (comissão, premiação e descontos) entra na folha, então o boleto fica zerado.
   if (Number(args.lojaId) === 5) {
-    return premiacao - vale - aluguel;
+    return 0;
   }
 
   // GRAVATAÍ (loja 7): as consultoras são PJ e possuem fixo mensal de R$ 2.000,00.
