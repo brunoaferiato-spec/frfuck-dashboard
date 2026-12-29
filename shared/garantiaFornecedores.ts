@@ -391,6 +391,110 @@ async function preencherPolo(pdfBytes: Uint8Array, d: DadosFormulario, e: Empres
   return doc.save();
 }
 
+// ---------- BADAX (FORCEUM): Solicitação de Exame de Mercadoria Usada (última folha do manual) ----------
+// Mesmo desenho do formulário da Siqueira: preenche consumidor, revendedor, pneu, veículo, uso, defeito e declaração.
+// Os quadros 7 e 8 (análise técnica e ajustamento) ficam em branco: são do técnico e da Badax.
+async function preencherBadax(pdfBytes: Uint8Array, d: DadosFormulario, e: Empresa) {
+  const doc = await PDFDocument.load(pdfBytes);
+  const pag = doc.getPage(0);
+  const fonte = await doc.embedFont(StandardFonts.Helvetica);
+  const negrito = await doc.embedFont(StandardFonts.HelveticaBold);
+  const cor = rgb(0.05, 0.05, 0.35);
+  const limparTexto = (v: unknown) => String(v ?? "").trim().replace(/[^\x20-\x7E\u00A0-\u00FF]/g, "");
+  const ajustar = (s: string, largura: number, tamanho: number) => {
+    let t = tamanho;
+    while (t > 5 && fonte.widthOfTextAtSize(s, t) > largura) t -= 0.25;
+    return t;
+  };
+  const texto = (v: unknown, x: number, y: number, largura = 200, tamanho = 7.5) => {
+    const s = limparTexto(v);
+    if (!s) return;
+    pag.drawText(s, { x, y, size: ajustar(s, largura, tamanho), font: fonte, color: cor });
+  };
+  const centrado = (v: unknown, cx: number, y: number, largura: number, tamanho = 7.5) => {
+    const s = limparTexto(v);
+    if (!s) return;
+    const t = ajustar(s, largura, tamanho);
+    pag.drawText(s, { x: cx - fonte.widthOfTextAtSize(s, t) / 2, y, size: t, font: fonte, color: cor });
+  };
+  const marcar = (cx: number, y: number) => pag.drawText("X", { x: cx - 2.6, y, size: 8, font: negrito, color: cor });
+  const dataBr = (iso: string | null) => (iso ? iso.split("-").reverse().join("/") : "");
+
+  // 1 — Consumidor
+  texto(d.clienteNome, BX.consumidor[0], BX.consumidor[1], 470);
+  texto([d.clienteEndereco, d.clienteBairro].filter(Boolean).join(" - "), BX.endereco1[0], BX.endereco1[1], 300);
+  texto(d.clienteCep, BX.cep1[0], BX.cep1[1], 160);
+  texto(d.clienteCidade, BX.cidade1[0], BX.cidade1[1], 300);
+  texto(d.clienteUf, BX.uf1[0], BX.uf1[1], 55);
+  texto(d.clienteTelefone, BX.fone1[0], BX.fone1[1], 85);
+
+  // 2 — Revendedor (a loja)
+  texto(e.razaoSocial, BX.revendedor[0], BX.revendedor[1], 290);
+  texto(e.logradouro, BX.endereco2[0], BX.endereco2[1], 300);
+  texto(e.cep, BX.cep2[0], BX.cep2[1], 160);
+  texto(e.cidade, BX.cidade2[0], BX.cidade2[1], 300);
+  texto(e.uf, BX.uf2[0], BX.uf2[1], 55);
+  texto(TELEFONE_COMPRAS, BX.fone2[0], BX.fone2[1], 85);
+  texto(e.cnpj, BX.cnpj[0], BX.cnpj[1], 300);
+  texto(e.ie, BX.ie[0], BX.ie[1], 150);
+  texto(d.notaFiscal, BX.nota[0], BX.nota[1], 280);
+  texto(dataBr(d.notaData), BX.dataCompra[0], BX.dataCompra[1], 140);
+
+  // 3 — Mercadoria: pneu
+  marcar(BX.pneu[0], BX.pneu[1]);
+  centrado(d.medida, BX.tamanho[0], BX.linhaPneu, 100);
+  centrado([d.marca, d.modelo].filter(Boolean).join(" "), BX.modelo[0], BX.linhaPneu, 66);
+  centrado(d.carga, BX.lonas[0], BX.linhaPneu, 44);
+  centrado(d.dot, BX.dot[0], BX.linhaPneu, 120);
+  centrado(d.kmRodado == null ? "" : `${d.kmRodado.toLocaleString("pt-BR")} km`, BX.km[0], BX.linhaPneu, 60);
+
+  // 4 — Veículo
+  texto(d.veiculoMarca, BX.vMarca[0], BX.vMarca[1], 120);
+  texto(d.veiculoModelo, BX.vModelo[0], BX.vModelo[1], 105);
+  texto(d.veiculoAno, BX.vAno[0], BX.vAno[1], 65);
+  centrado(String(d.placa || "").toUpperCase(), BX.placa[0], BX.placa[1], 90);
+
+  // 5 — Condição de uso: asfalto, posição (1 = dianteiro esq., 2 = dianteiro dir., 3 = traseiro esq., 4 = traseiro dir.) e serviço
+  marcar(BX.asfaltada[0], BX.asfaltada[1]);
+  const l = lados(d.posicao);
+  if (l.dianteiro && l.esquerdo) marcar(BX.pos1[0], BX.pos1[1]);
+  if (l.dianteiro && l.direito) marcar(BX.pos2[0], BX.pos2[1]);
+  if (l.traseiro && l.esquerdo) marcar(BX.pos3[0], BX.pos3[1]);
+  if (l.traseiro && l.direito) marcar(BX.pos4[0], BX.pos4[1]);
+  const servico: Partial<Record<DadosFormulario["tipoServico"], readonly [number, number]>> = { passeio: BX.passeio, taxi: BX.taxi, caminhao: BX.comercial, onibus: BX.comercial };
+  const s = servico[d.tipoServico] || BX.passeio;
+  marcar(s[0], s[1]);
+
+  // 6 — Defeito alegado
+  texto(d.defeito, BX.defeito[0], BX.defeito[1], 465);
+
+  // 9 — Declaração: sem danos, sem vítimas, autoriza cortar; nome do consumidor e data
+  marcar(BX.danosNao[0], BX.danosNao[1]);
+  marcar(BX.vitimasNao[0], BX.vitimasNao[1]);
+  texto(d.clienteNome, BX.eu[0], BX.eu[1], 255);
+  marcar(BX.autorizo[0], BX.autorizo[1]);
+  const hoje = new Date();
+  centrado(String(hoje.getDate()).padStart(2, "0"), BX.dia[0], BX.dia[1], 20);
+  centrado(String(hoje.getMonth() + 1).padStart(2, "0"), BX.mes[0], BX.mes[1], 20);
+  centrado(String(hoje.getFullYear()), BX.ano[0], BX.ano[1], 30);
+
+  return doc.save();
+}
+
+// Posições (pontos do PDF, origem embaixo à esquerda) dos campos da folha da Badax.
+const BX = {
+  consumidor: [82, 779.1], endereco1: [72, 767.4], cep1: [398, 767.4], cidade1: [66, 755.7], uf1: [396, 755.7], fone1: [480, 755.7],
+  revendedor: [82, 744.0], endereco2: [72, 732.3], cep2: [398, 732.3], cidade2: [66, 720.5], uf2: [396, 720.5], fone2: [480, 720.5],
+  cnpj: [60, 708.8], ie: [410, 708.8], nota: [87, 697.1], dataCompra: [423, 697.1],
+  pneu: [135, 685.4], linhaPneu: 662, tamanho: [121], modelo: [245], lonas: [306], dot: [408], km: [530],
+  vMarca: [158, 615.1], vModelo: [340, 615.1], vAno: [500, 615.1], placa: [80, 592],
+  asfaltada: [235, 579], pos1: [243, 541.5], pos2: [243, 564.4], pos3: [331, 541], pos4: [331, 563.9],
+  passeio: [154, 521.3], taxi: [276, 521.3], comercial: [357, 521.3],
+  defeito: [95, 508.7],
+  danosNao: [174, 216.6], vitimasNao: [459, 216.6], eu: [52, 192.3], autorizo: [330, 192.3],
+  dia: [262, 76.3], mes: [287, 76.3], ano: [322, 76.3],
+} as const;
+
 export const MODELOS_FORNECEDOR: ModeloFornecedor[] = [
   {
     id: "siqueira-campos",
@@ -419,6 +523,15 @@ export const MODELOS_FORNECEDOR: ModeloFornecedor[] = [
     fotos: false,
     preencher: preencherPolo,
   },
+  {
+    id: "badax",
+    nome: "BADAX",
+    apelidos: ["FORCEUM"],
+    arquivo: "/garantia/fornecedores/badax-exame.pdf",
+    campos: ["notaData", "tipoServico"],
+    fotos: false,
+    preencher: preencherBadax,
+  },
 ];
 
 // ---------- Fornecedores sem formulário: as informações vão por WhatsApp ----------
@@ -427,12 +540,15 @@ export type FornecedorWhatsapp = { id: string; nome: string; apelidos: string[];
 export const FORNECEDORES_WHATSAPP: FornecedorWhatsapp[] = [
   { id: "gomma", nome: "GOMMA", apelidos: ["GOMA"] },
   { id: "cantu", nome: "CANTU", apelidos: [] },
+  { id: "tk", nome: "TK", apelidos: [] },
 ];
 
 export function fornecedorWhatsapp(nome: string | null | undefined) {
   const n = semAcento(String(nome || ""));
   if (!n) return null;
-  return FORNECEDORES_WHATSAPP.find((f) => [f.nome, ...f.apelidos].some((a) => n.includes(semAcento(a)))) || null;
+  // Palavra inteira: "TK" não pode pegar um nome que só tenha essas letras no meio.
+  const temPalavra = (a: string) => new RegExp(`(^|[^A-Z0-9])${semAcento(a).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^A-Z0-9]|$)`).test(n);
+  return FORNECEDORES_WHATSAPP.find((f) => [f.nome, ...f.apelidos].some(temPalavra)) || null;
 }
 
 // Mensagem com tudo o que o fornecedor precisa para analisar a garantia (fotos e vídeo vão junto na conversa).

@@ -1405,6 +1405,25 @@ const COMISSAO_LIVRE_NO_MES: { lojaId: number; nome: string; competencia: number
   { lojaId: 1, nome: "LEANDRO DA SILVA JERONIMO", competencia: 202610 },
 ];
 
+// ACI PROMOÇÕES (loja 5): consultores recebem tudo dentro da folha (boleto zerado).
+// Exceção: quem recebe por fora tem tudo no boleto, descontando só o vale.
+const CONSULTORES_ACI_POR_FORA = ["DIOGO BALZANA"];
+
+function nomeSemAcento(nome: string) {
+  return String(nome || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toUpperCase();
+}
+
+function consultorAciRecebePorFora(funcionarioNome: string) {
+  const nome = nomeSemAcento(funcionarioNome);
+  return CONSULTORES_ACI_POR_FORA.some((n) => nome.includes(n));
+}
+
+// Quanto lançar na folha de pagamento: comissão + premiação - vale (zero para quem recebe por fora).
+function valorLancarFolhaAci(linha: { nome: string; totalComissao?: number; premiacao?: number; vale?: number }) {
+  if (consultorAciRecebePorFora(linha.nome)) return 0;
+  return Number((Number(linha.totalComissao || 0) + Number(linha.premiacao || 0) - Number(linha.vale || 0)).toFixed(2));
+}
+
 function temComissaoLivreNoMes(lojaId: number, funcionarioNome: string) {
   const comp = getCompetenciaFolha();
   if (!comp) return false;
@@ -1556,8 +1575,12 @@ if (
   args.quadrante === "consultor_vendas_mensal"
 ) {
   // ACI PROMOÇÕES (loja 5): consultor de vendas não tem boleto.
-  // Tudo (comissão, premiação e descontos) entra na folha, então o boleto fica zerado.
+  // Tudo entra na folha (comissão + premiação - vale), então o boleto fica zerado.
+  // Exceção (ex.: Diogo Balzana): recebe tudo por fora, no boleto, descontando só o vale.
   if (Number(args.lojaId) === 5) {
+    if (consultorAciRecebePorFora(args.funcionarioNome)) {
+      return Number((totalComissao + premiacao - vale).toFixed(2));
+    }
     return 0;
   }
 
@@ -2704,12 +2727,21 @@ const isMensalUnico =
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
-              <div className="text-right">
-                <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-gray-500">Boleto</p>
-                <p className={`text-[17px] font-black leading-tight ${linha.boleto < 0 ? "text-red-500" : "text-green-400"}`}>
-                  R$ {money(linha.boleto)}
-                </p>
-              </div>
+              {isConsultorAci && !consultorAciRecebePorFora(linha.nome) ? (
+                <div className="text-right">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-gray-500">Lançar na folha</p>
+                  <p className={`text-[17px] font-black leading-tight ${valorLancarFolhaAci(linha) < 0 ? "text-red-500" : "text-green-400"}`}>
+                    R$ {money(valorLancarFolhaAci(linha))}
+                  </p>
+                </div>
+              ) : (
+                <div className="text-right">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-gray-500">Boleto</p>
+                  <p className={`text-[17px] font-black leading-tight ${linha.boleto < 0 ? "text-red-500" : "text-green-400"}`}>
+                    R$ {money(linha.boleto)}
+                  </p>
+                </div>
+              )}
               <ChevronDown className={`h-5 w-5 text-gray-500 transition-transform ${aberto ? "rotate-180 text-fri-f2d675" : ""}`} />
             </div>
           </button>
@@ -3054,6 +3086,9 @@ const isMensalUnico =
       <th className="p-3 text-right text-[11px] font-bold uppercase tracking-[0.06em]">Premiação</th>
     )}
     <th className="p-3 text-right text-[11px] font-bold uppercase tracking-[0.06em]">Total Comissão</th>
+    {isConsultorAci && (
+      <th className="p-3 text-right text-[11px] font-bold uppercase tracking-[0.06em]" title="Total comissão - vale. Este é o valor que vai na folha de pagamento.">Lançar na folha</th>
+    )}
     {isConsultorGravataiPj && (
       <th className="p-3 text-right text-[11px] font-bold uppercase tracking-[0.06em]">Total</th>
     )}
@@ -3413,6 +3448,16 @@ const isMensalUnico =
         (isConsultorAci ? Number(linha.premiacao || 0) : 0)
       )}
     </td>
+
+    {isConsultorAci && (
+      <td className="p-2 text-right font-black whitespace-nowrap">
+        {consultorAciRecebePorFora(linha.nome) ? (
+          <span className="text-gray-500 text-xs font-bold" title="Recebe tudo por fora: o valor vai no boleto (descontando o vale).">Tudo no boleto</span>
+        ) : (
+          <span className={valorLancarFolhaAci(linha) < 0 ? "text-red-400" : "text-green-400"}>R$ {money(valorLancarFolhaAci(linha))}</span>
+        )}
+      </td>
+    )}
 
     {isConsultorGravataiPj && (
       <td className="p-2 text-right text-green-400 font-bold whitespace-nowrap">
